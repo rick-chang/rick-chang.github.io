@@ -7,7 +7,9 @@
  * (fitted by tools/gallery_item.py) give an off-axis pinhole camera whose first
  * frame lands on the photo, so the transition only has to swap pixels: the
  * surroundings fade to black and the object crossfades from photo to splat.
- * After that the object follows the pointer and can be dragged around.
+ * After that the camera is the viewer's: drag to orbit (right- or Shift-drag to
+ * pan), scroll or pinch to move closer, W A S D Q E to fly, the arrows to orbit,
+ * R or a double-click to return to the photo's viewpoint.
  *
  * One WebGL renderer (three.js + Spark, https://sparkjs.dev) is shared by all
  * cards and moves into whichever card is being looked at.
@@ -15,17 +17,31 @@
 
 const MAX_DPR = 2;
 const BLEND_IN = 1.4;         // s, photo -> 3D
+const BLEND_RUSH = 0.4;       // s, the same once the viewer starts steering
 const BLEND_OUT = 0.9;        // s, 3D -> photo
-const ENGAGE_IN = 0.7;        // s, hand the pose over to the pointer
-const ENGAGE_OUT = 0.45;      // s, settle back onto the photo's viewpoint
-const MAX_YAW = rad(28);      // look-around range while hovering
-const MAX_PITCH = rad(9);
-const DRAG_YAW = rad(220);    // turn for a drag across the whole card
-const KEY_YAW = rad(15);
-const SWAY_YAW = rad(16);     // idle sway when there is no hovering pointer
+const ENGAGE_IN = 0.35;       // s, hand the camera over to the viewer
+const ENGAGE_OUT = 0.45;      // s, settle back onto the photo's viewpoint (longer from further away)
+const RESET_TIME = 0.9;       // s, fly back to the photo's viewpoint (R, double-click)
+const ORBIT_PER_HEIGHT = 3.2; // rad of orbit for a drag across the card's height
+const TURN_RATE = 1.6;        // rad/s, arrow keys
+const DOLLY_RATE = 0.9;       // share of the distance per second, W and S
+const PAN_RATE = 0.6;         // card heights per second, A D Q E
+const FAST = 3;               // Shift speeds the keys up
+const WHEEL_ZOOM = 0.0015;    // per wheel pixel; trackpad pinches arrive as ctrl + wheel
+const MAX_ELEVATION = rad(85);  // orbiting stops short of straight above or below
+const EASE_INPUT = 0.06;      // s, pointer input easing
+const TAP_SLOP = 8;           // px
+const SWAY_YAW = rad(14);     // idle sway that hints at the depth, until the viewer steers
 const SWAY_PERIOD = 7;        // s
-const ZOOM_OUT = 0.05;        // breathing room while the object turns
+const SWAY_DELAY = 1.5;       // s
 const MAX_CACHED = window.matchMedia('(hover: none)').matches ? 2 : 3;  // reconstructions kept in memory
+
+// Keys move the camera in its own frame (x right, y up, z back), as in Spark's FpsMovement.
+const MOVE_KEYS = {
+    KeyW: [0, 0, -1], KeyS: [0, 0, 1], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], KeyQ: [0, -1, 0], KeyE: [0, 1, 0],
+};
+// Arrows orbit the camera, as [yaw, pitch] for orbit().
+const TURN_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 // Linear-light conversions between the splat's colour encoding and the canvas.
 const P3_TO_SRGB = [1.2249401, -0.2249404, 0, -0.0420569, 1.0420571, 0, -0.0196376, -0.0786361, 1.0982735];
@@ -76,6 +92,7 @@ void main() {
 }`;
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canHover = window.matchMedia('(hover: hover)').matches;
 // gallery.html?align holds a 50/50 crossfade on black: a misfit view shows up as ghosting.
 const ALIGN_CHECK = new URLSearchParams(window.location.search).has('align');
 const MAX_BLEND = ALIGN_CHECK ? 0.675 : 1;
@@ -86,6 +103,8 @@ const states = 'WebGL2RenderingContext' in window
 if (!states.length) document.documentElement.classList.add('gallery-no-3d');
 const byMedia = new Map(states.map((s) => [s.media, s]));
 const cache = [];             // cards holding a loaded splat, most recently used last
+const held = new Set();       // movement keys held down
+let fastKeys = false;         // Shift
 let libs = null;
 let enginePromise = null;
 let engine = null;
@@ -106,14 +125,6 @@ function smooth(x) {
     return x * x * (3 - 2 * x);
 }
 
-function approach(value, target, dt, tau) {
-    return target + (value - target) * Math.exp(-dt / tau);
-}
-
-function wrapAngle(a) {
-    return a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
-}
-
 function numbers(text, count, fallback) {
     const v = String(text || '').trim().split(/[\s,]+/).map(Number);
     return v.length === count && v.every(Number.isFinite) ? v : fallback;
@@ -126,18 +137,13 @@ function normalize(v) {
 
 function readView(card) {
     const d = card.dataset;
-    const up = normalize(numbers(d.viewUp, 3, [0, 0, 1]));
-    // the object tilts about the horizontal image axis that is level with the ground
-    let side = [0, up[2], -up[1]];  // up x (+x)
-    side = Math.hypot(...side) < 0.25 ? [0, 1, 0] : normalize(side);
     return {
         splat: d.splat,
         distance: Number(d.viewDistance) || 3,
         focal: Number(d.viewFocal) || 1.5,
         center: numbers(d.viewCenter, 2, [0.5, 0.5]),
         pivot: numbers(d.viewPivot, 3, [0, 0, 0]),
-        up,
-        side,
+        up: normalize(numbers(d.viewUp, 3, [0, 0, 1])),
         colorSpace: d.colorSpace === 'srgb' ? 'srgb' : 'display-p3',
     };
 }
@@ -149,11 +155,17 @@ function setupCard(card) {
     badge.className = 'gallery-badge';
     badge.textContent = '3D';
     badge.setAttribute('aria-hidden', 'true');
+    const help = document.createElement('span');
+    help.className = 'gallery-help';
+    help.setAttribute('aria-hidden', 'true');
+    const helpText = document.createElement('span');
+    helpText.textContent = canHover ? 'Drag to rotate \u00b7 W A S D Q E to move' : 'Drag to rotate \u00b7 Pinch to zoom';
+    help.appendChild(helpText);
     const progress = document.createElement('span');
     progress.className = 'gallery-progress';
     const bar = document.createElement('span');
     progress.appendChild(bar);
-    media.append(badge, progress);
+    media.append(badge, help, progress);
     if (img) img.draggable = false;
     media.tabIndex = 0;
     media.setAttribute('role', 'button');
@@ -168,25 +180,40 @@ function setupCard(card) {
         active: false, via: null,           // 'mouse' | 'touch' | 'keyboard'
         ready: false, threeD: false, wasMoving: false, redraw: false,
         blend: 0, engage: 0, settle: ENGAGE_OUT,
-        yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0,
-        dragYaw: 0, dragging: false, lastX: 0, lastDrag: 0, press: null,
-        swayAmp: 0, swayPhase: 0,
+        home: null, pose: null,             // the photo's camera and the viewer's, see homePose()
+        pending: { yaw: 0, pitch: 0, panX: 0, panY: 0, zoom: 0 },  // eased pointer input; zoom is a log factor
+        reset: null,
+        interacted: false, engaged: false, idle: 0,
+        pointers: new Map(), press: null, pinch: null, dragMode: 'orbit', gestureScale: 1,
+        swayAmp: 0, swayPhase: 0, swayDue: false,
     };
 
     media.addEventListener('pointerenter', (e) => {
-        if (e.pointerType !== 'mouse') return;
-        aim(state, e);
-        activate(state, 'mouse');
+        if (e.pointerType === 'mouse') activate(state, 'mouse');
     });
     media.addEventListener('pointerleave', (e) => {
-        if (e.pointerType === 'mouse' && !state.dragging) deactivate(state);
+        if (e.pointerType === 'mouse' && !state.pointers.size) deactivate(state);
     });
-    media.addEventListener('pointermove', (e) => onPointerMove(state, e));
     media.addEventListener('pointerdown', (e) => onPointerDown(state, e));
+    media.addEventListener('pointermove', (e) => onPointerMove(state, e));
     media.addEventListener('pointerup', (e) => onPointerUp(state, e));
-    media.addEventListener('pointercancel', () => {
-        state.press = null;
-        endDrag(state);
+    media.addEventListener('pointercancel', (e) => {
+        state.pointers.delete(e.pointerId);
+        state.pinch = null;
+        if (!state.pointers.size) {
+            state.press = null;
+            endDrag(state);
+        }
+    });
+    media.addEventListener('wheel', (e) => onWheel(state, e), { passive: false });
+    // Safari reports a trackpad pinch as gesture events rather than ctrl + wheel
+    media.addEventListener('gesturestart', (e) => onGesture(state, e));
+    media.addEventListener('gesturechange', (e) => onGesture(state, e));
+    media.addEventListener('dblclick', () => {
+        if (state.via === 'mouse') resetView(state);
+    });
+    media.addEventListener('contextmenu', (e) => {
+        if (state.threeD) e.preventDefault();  // right-drag pans
     });
     media.addEventListener('keydown', (e) => onKey(state, e));
     media.addEventListener('blur', () => {
@@ -197,44 +224,58 @@ function setupCard(card) {
 
 /* ------------------------------------------------------------------ input */
 
-function aim(state, e) {
-    const r = state.media.getBoundingClientRect();
-    const px = clamp((e.clientX - r.left) / r.width, 0, 1);
-    const py = clamp((e.clientY - r.top) / r.height, 0, 1);
-    // the object turns to face the pointer
-    state.targetYaw = (px - 0.5) * 2 * MAX_YAW;
-    state.targetPitch = (py - 0.5) * 2 * MAX_PITCH;
-    requestFrame();
+// Whether the camera is the viewer's to move.
+function steerable(state) {
+    return state.active && live === state && state.ready && !!state.pose;
 }
 
 function onPointerDown(state, e) {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    state.press = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
-    state.lastX = e.clientX;
-    if (state.active && state.blend >= 1) {
-        state.dragging = true;
-        if (e.pointerType === 'mouse') state.media.setPointerCapture(e.pointerId);
-        state.card.classList.add('is-dragging');
+    if (e.pointerType === 'mouse' && e.button > 2) return;
+    state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (state.pointers.size === 1) {
+        state.press = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+    } else if (state.press) {
+        state.press.moved = true;  // a second finger: pinching, not tapping
     }
-    if (e.pointerType === 'mouse') e.preventDefault();
+    state.dragMode = e.pointerType === 'mouse' && (e.button !== 0 || e.shiftKey) ? 'pan' : 'orbit';
+    if (e.pointerType === 'mouse') {
+        // the release comes back here even outside the card (touches are captured anyway)
+        state.media.setPointerCapture(e.pointerId);
+        e.preventDefault();
+    }
+    if (steerable(state)) state.card.classList.add('is-dragging');
 }
 
 function onPointerMove(state, e) {
+    const p = state.pointers.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x;
+    const dy = e.clientY - p.y;
+    p.x = e.clientX;
+    p.y = e.clientY;
     const press = state.press;
-    if (press && press.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) {
-        press.moved = true;
+    if (press && !press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) > TAP_SLOP) press.moved = true;
+    if (!steerable(state)) return;
+    // a touch that has not travelled may still be a tap
+    if (e.pointerType !== 'mouse' && press && !press.moved && state.pointers.size < 2) return;
+    const h = state.media.clientHeight || 1;
+    if (state.pointers.size >= 2) {
+        pinch(state, h);
+    } else if (state.dragMode === 'pan') {
+        panPixels(state, dx, dy, h);
+    } else {
+        // the object follows the drag: the camera goes the other way
+        state.pending.yaw -= dx / h * ORBIT_PER_HEIGHT;
+        state.pending.pitch -= dy / h * ORBIT_PER_HEIGHT;
     }
-    if (state.dragging) {
-        state.dragYaw += (e.clientX - state.lastX) / (state.media.clientWidth || 1) * DRAG_YAW;
-        state.lastX = e.clientX;
-        state.lastDrag = performance.now();
-        requestFrame();
-    } else if (e.pointerType === 'mouse') {
-        aim(state, e);
-    }
+    interact(state);
+    requestFrame();
 }
 
 function onPointerUp(state, e) {
+    state.pointers.delete(e.pointerId);
+    state.pinch = null;
+    if (state.pointers.size) return;
     const press = state.press;
     state.press = null;
     endDrag(state);
@@ -246,9 +287,50 @@ function onPointerUp(state, e) {
 }
 
 function endDrag(state) {
-    if (!state.dragging) return;
-    state.dragging = false;
     state.card.classList.remove('is-dragging');
+}
+
+// Two fingers: their spread moves the camera closer, their midpoint pans.
+function pinch(state, h) {
+    const [a, b] = state.pointers.values();
+    const now = { dist: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const before = state.pinch;
+    state.pinch = now;
+    if (!before || now.dist < 1) return;
+    state.pending.zoom += Math.log(before.dist / now.dist);
+    panPixels(state, now.x - before.x, now.y - before.y, h);
+}
+
+function panPixels(state, dx, dy, h) {
+    // world units per pixel at the depth of the orbit centre
+    const k = state.pose.o.z / (state.view.focal * h);
+    state.pending.panX -= dx * k;
+    state.pending.panY += dy * k;
+}
+
+function onWheel(state, e) {
+    // until the viewer has started steering, the wheel scrolls the page
+    if (!steerable(state) || !(state.engaged || e.ctrlKey)) return;
+    e.preventDefault();
+    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    state.pending.zoom += px * WHEEL_ZOOM * (e.ctrlKey ? 8 : 1);
+    interact(state);
+    requestFrame();
+}
+
+function onGesture(state, e) {
+    if (!steerable(state)) return;
+    e.preventDefault();  // instead of zooming the page
+    // on a touch screen the same pinch also arrives as pointers, handled by pinch()
+    if (state.pointers.size || !(e.scale > 0)) return;
+    if (e.type === 'gesturestart') {
+        state.gestureScale = e.scale;
+        return;
+    }
+    state.pending.zoom += Math.log(state.gestureScale / e.scale);
+    state.gestureScale = e.scale;
+    interact(state);
+    requestFrame();
 }
 
 function onKey(state, e) {
@@ -256,15 +338,35 @@ function onKey(state, e) {
         e.preventDefault();
         if (state.active) deactivate(state);
         else activate(state, 'keyboard');
-    } else if (e.key === 'Escape') {
-        deactivate(state);
-    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && state.active) {
-        e.preventDefault();
-        state.dragYaw += e.key === 'ArrowRight' ? KEY_YAW : -KEY_YAW;
-        state.lastDrag = performance.now();
-        requestFrame();
     }
 }
+
+document.addEventListener('keydown', (e) => {
+    const state = states.find((s) => s.active);
+    if (!state || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    fastKeys = e.shiftKey;
+    // like the wheel, the arrows scroll the page until the viewer has started steering
+    const turn = e.code in TURN_KEYS && (state.engaged || state.via === 'keyboard');
+    if (e.code in MOVE_KEYS || turn) {
+        e.preventDefault();
+        if (!held.has(e.code)) {
+            held.add(e.code);
+            interact(state);
+        }
+        requestFrame();
+    } else if (e.code === 'KeyR') {
+        e.preventDefault();
+        resetView(state);
+    } else if (e.key === 'Escape') {
+        deactivate(state);
+    }
+});
+document.addEventListener('keyup', (e) => {
+    held.delete(e.code);
+    fastKeys = e.shiftKey;
+});
+window.addEventListener('blur', () => held.clear());
 
 // A tap elsewhere, or scrolling the card away, puts a tapped card back.
 document.addEventListener('pointerdown', (e) => {
@@ -282,6 +384,30 @@ const visibility = 'IntersectionObserver' in window && new IntersectionObserver(
 }, { threshold: [0, 0.2] });
 if (visibility) states.forEach((s) => visibility.observe(s.media));
 
+// The viewer has taken over: stop the idle sway where it is and hide the hint.
+function interact(state) {
+    if (state.swayAmp > 0 && state.pose && live === state) {
+        state.pose.q.premultiply(engine.tmp.qa.setFromAxisAngle(engine.up, swayAngle(state)));
+    }
+    state.swayAmp = 0;
+    state.interacted = true;
+    state.engaged = true;
+    state.reset = null;
+    state.card.classList.add('has-moved');
+}
+
+function resetView(state) {
+    if (!steerable(state)) return;
+    state.reset = { from: copyPose(newPose(), state.pose), t: 0 };
+    clearPending(state);
+    requestFrame();
+}
+
+function clearPending(state) {
+    const p = state.pending;
+    p.yaw = p.pitch = p.panX = p.panY = p.zoom = 0;
+}
+
 /* ------------------------------------------------------------------ state */
 
 function activate(state, via) {
@@ -291,10 +417,7 @@ function activate(state, via) {
     }
     state.active = true;
     state.via = via;
-    if (via !== 'mouse') {
-        state.targetYaw = 0;
-        state.targetPitch = 0;
-    }
+    state.idle = 0;
     state.card.classList.add('is-active');
     state.media.setAttribute('aria-pressed', 'true');
     getEngine()
@@ -310,13 +433,26 @@ function deactivate(state) {
     state.active = false;
     state.via = null;
     state.press = null;
+    state.pinch = null;
+    state.pointers.clear();
+    held.clear();
     endDrag(state);
-    // turn back the short way, taking longer the further it has to go
-    state.dragYaw = wrapAngle(state.yaw + state.dragYaw) - state.yaw;
-    state.settle = ENGAGE_OUT * (1 + Math.abs(state.yaw + state.dragYaw) / Math.PI);
+    state.settle = settleTime(state);
     state.card.classList.remove('is-active');
     state.media.setAttribute('aria-pressed', 'false');
     requestFrame();
+}
+
+// Back on the photo: forget where the viewer took the camera.
+function rest(state) {
+    if (state.pose) copyPose(state.pose, state.home);
+    clearPending(state);
+    state.reset = null;
+    state.interacted = false;
+    state.engaged = false;
+    state.idle = 0;
+    state.swayAmp = 0;
+    state.card.classList.remove('has-moved');
 }
 
 function setThreeD(state, on) {
@@ -324,6 +460,175 @@ function setThreeD(state, on) {
     state.threeD = on;
     state.card.classList.toggle('is-3d', on);
     if (engine && live === state) engine.canvas.style.visibility = on ? 'visible' : 'hidden';
+}
+
+/* ------------------------------------------------------------------ camera */
+
+// A camera pose relative to an orbit centre c: orientation q, and the camera's
+// offset from c in its own frame, o (o.z is the depth of c in front of it).
+// Orbiting turns q about c and leaves o alone, so the centre stays put on screen;
+// blending two poses swings the camera around c rather than through it.
+function newPose() {
+    const { THREE } = engine;
+    return { c: new THREE.Vector3(), q: new THREE.Quaternion(), o: new THREE.Vector3() };
+}
+
+function copyPose(dst, src) {
+    dst.c.copy(src.c);
+    dst.q.copy(src.q);
+    dst.o.copy(src.o);
+    return dst;
+}
+
+function mixPose(dst, a, b, t) {
+    dst.c.lerpVectors(a.c, b.c, t);
+    dst.q.slerpQuaternions(a.q, b.q, t);
+    dst.o.lerpVectors(a.o, b.o, t);
+    return dst;
+}
+
+// The photo's camera: at (D, 0, 0) looking at the origin, +z up; it orbits the
+// object's centre.
+function homePose(view) {
+    const { THREE } = engine;
+    const eye = new THREE.Vector3(view.distance, 0, 0);
+    const pose = newPose();
+    pose.q.setFromRotationMatrix(new THREE.Matrix4().lookAt(eye, new THREE.Vector3(), new THREE.Vector3(0, 0, 1)));
+    pose.c.fromArray(view.pivot);
+    pose.o.copy(eye).sub(pose.c).applyQuaternion(pose.q.clone().invert());
+    return pose;
+}
+
+// Turn the camera about the orbit centre: yaw about the vertical, pitch about the
+// camera's horizontal axis, short of looking straight down or up.
+function orbit(state, yaw, pitch) {
+    const { qa, v, w } = engine.tmp;
+    const { q, o } = state.pose;
+    const up = engine.up;
+    if (yaw) q.premultiply(qa.setFromAxisAngle(up, yaw));
+    if (pitch) {
+        const before = elevation(v.copy(o).applyQuaternion(q), up);
+        qa.setFromAxisAngle(w.set(1, 0, 0).applyQuaternion(q), pitch).multiply(q);
+        const after = elevation(v.copy(o).applyQuaternion(qa), up);
+        if (Math.abs(after) <= MAX_ELEVATION || Math.abs(after) < Math.abs(before)) q.copy(qa);
+    }
+}
+
+function elevation(v, up) {
+    return Math.asin(clamp(v.dot(up) / (v.length() || 1), -1, 1));
+}
+
+// Move along the view axis; going past the orbit centre carries it along.
+function dolly(state, forward) {
+    const { c, q, o } = state.pose;
+    const near = 0.05 * state.home.o.z;
+    let z = o.z - forward;
+    if (z < near) {
+        c.add(engine.tmp.v.set(0, 0, z - near).applyQuaternion(q));
+        z = near;
+    }
+    o.z = Math.min(4 * state.home.o.z, z);
+    keepNear(state);
+}
+
+// Scale the distance to the orbit centre (wheel, pinch); this one stops at it.
+function zoom(state, factor) {
+    const o = state.pose.o;
+    o.z = clamp(o.z * factor, 0.05 * state.home.o.z, 4 * state.home.o.z);
+}
+
+function pan(state, dx, dy) {
+    state.pose.c.add(engine.tmp.v.set(dx, dy, 0).applyQuaternion(state.pose.q));
+    keepNear(state);
+}
+
+// Keep the orbit centre within reach of the object, so that it cannot be lost.
+function keepNear(state) {
+    const { c } = state.pose;
+    const home = state.home.c;
+    const max = 2 * state.home.o.length();
+    const d = c.distanceTo(home);
+    if (d > max) c.sub(home).multiplyScalar(max / d).add(home);
+}
+
+function settleTime(state) {
+    if (!state.pose) return ENGAGE_OUT;
+    const { pose, home } = state;
+    const turn = pose.q.angleTo(home.q) / Math.PI;
+    const shift = Math.min(1, pose.c.distanceTo(home.c) / home.o.length());
+    const depth = Math.min(1, Math.abs(Math.log(pose.o.z / home.o.z)) / 2);
+    return ENGAGE_OUT * (1 + 1.5 * turn + shift + depth);
+}
+
+function swayAngle(state) {
+    return state.swayAmp * SWAY_YAW * Math.sin(2 * Math.PI * state.swayPhase);
+}
+
+// Apply the viewer's input to the camera; true while it is still moving.
+function steer(state, dt) {
+    if (!steerable(state)) return false;
+    if (state.reset) {
+        const r = state.reset;
+        r.t = Math.min(1, r.t + dt / RESET_TIME);
+        mixPose(state.pose, r.from, state.home, smooth(r.t));
+        if (r.t >= 1) state.reset = null;
+        return true;
+    }
+    let moving = false;
+    // pointer input, eased
+    const p = state.pending;
+    const a = 1 - Math.exp(-dt / EASE_INPUT);
+    if (Math.abs(p.yaw) + Math.abs(p.pitch) > 1e-5) {
+        orbit(state, p.yaw * a, p.pitch * a);
+        p.yaw *= 1 - a;
+        p.pitch *= 1 - a;
+        moving = true;
+    } else {
+        p.yaw = p.pitch = 0;
+    }
+    if (Math.abs(p.panX) + Math.abs(p.panY) > 1e-6 * state.home.o.z) {
+        pan(state, p.panX * a, p.panY * a);
+        p.panX *= 1 - a;
+        p.panY *= 1 - a;
+        moving = true;
+    } else {
+        p.panX = p.panY = 0;
+    }
+    if (Math.abs(p.zoom) > 1e-5) {
+        zoom(state, Math.exp(p.zoom * a));
+        p.zoom *= 1 - a;
+        moving = true;
+    } else {
+        p.zoom = 0;
+    }
+    // keys, at a steady speed
+    if (held.size) {
+        let mx = 0, my = 0, mz = 0, ty = 0, tp = 0;
+        for (const code of held) {
+            const m = MOVE_KEYS[code];
+            const t = TURN_KEYS[code];
+            if (m) {
+                mx += m[0];
+                my += m[1];
+                mz += m[2];
+            }
+            if (t) {
+                ty += t[0];
+                tp += t[1];
+            }
+        }
+        const speed = (fastKeys ? FAST : 1) * dt;
+        // at least a third of the photo's distance, so that keys still get somewhere up close
+        const reach = Math.max(state.pose.o.z, 0.3 * state.home.o.z);
+        if (mz) dolly(state, -mz * DOLLY_RATE * reach * speed);
+        if (mx || my) {
+            const k = PAN_RATE * reach / state.view.focal * speed;
+            pan(state, mx * k, my * k);
+        }
+        if (ty || tp) orbit(state, ty * TURN_RATE * speed, tp * TURN_RATE * speed);
+        moving = true;
+    }
+    return moving;
 }
 
 /* ------------------------------------------------------------------ engine */
@@ -387,8 +692,8 @@ function createEngine(THREE, SPARK) {
     };
     const scene = new THREE.Scene();
     scene.add(spark);
-    const pivot = new THREE.Group();
-    scene.add(pivot);
+    const stage = new THREE.Group();  // holds the live card's splat
+    scene.add(stage);
     const camera = new THREE.PerspectiveCamera();
     camera.near = 0.01;
     camera.far = 100;
@@ -432,10 +737,13 @@ function createEngine(THREE, SPARK) {
     });
 
     return {
-        THREE, SPARK, renderer, canvas, canvasSpace, spark, scene, pivot, camera, target, uniforms,
+        THREE, SPARK, renderer, canvas, canvasSpace, spark, scene, stage, camera, target, uniforms,
         overlay, overlayCamera: new THREE.Camera(), resizer,
-        axisUp: new THREE.Vector3(), axisSide: new THREE.Vector3(),
-        qYaw: new THREE.Quaternion(), qPitch: new THREE.Quaternion(),
+        up: new THREE.Vector3(0, 0, 1),  // the live card's vertical, in splat coordinates
+        tmp: {
+            pose: { c: new THREE.Vector3(), q: new THREE.Quaternion(), o: new THREE.Vector3() },
+            qa: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3(),
+        },
     };
 }
 
@@ -495,19 +803,13 @@ function goLive(state) {
     remember(state);
 
     const { view, mesh } = state;
-    engine.pivot.clear();
-    engine.pivot.position.fromArray(view.pivot);
-    engine.pivot.quaternion.identity();
-    mesh.position.fromArray(view.pivot).multiplyScalar(-1);
-    engine.pivot.add(mesh);
-    engine.axisUp.fromArray(view.up);
-    engine.axisSide.fromArray(view.side);
-
-    const camera = engine.camera;
-    camera.position.set(view.distance, 0, 0);
-    camera.up.set(0, 0, 1);
-    camera.lookAt(0, 0, 0);
-    camera.updateMatrixWorld();
+    if (!state.home) {
+        state.home = homePose(view);
+        state.pose = copyPose(newPose(), state.home);
+    }
+    engine.stage.clear();
+    engine.stage.add(mesh);
+    engine.up.fromArray(view.up);
 
     const convert = view.colorSpace !== engine.canvasSpace;
     engine.uniforms.uConvert.value = convert;
@@ -542,8 +844,8 @@ function retire(state) {
     }
     state.blend = 0;
     state.engage = 0;
-    state.dragYaw = 0;
     state.ready = false;
+    rest(state);
     setThreeD(state, false);
 }
 
@@ -608,51 +910,56 @@ function frame(now) {
         state.redraw = false;
     }
     state.wasMoving = moving;
-    if (moving) requestFrame();
+    if (moving || state.swayDue) requestFrame();
     else lastTime = 0;
 }
 
-// Advance the transition and the pose of a ready card; true while anything is still changing.
+// Advance the transition, the viewer's camera and the idle sway of a ready card;
+// true while anything is still changing.
 function step(state, dt) {
     const blendTarget = state.active ? MAX_BLEND : 0;
     if (state.active) {
-        if (state.ready) state.blend = Math.min(MAX_BLEND, state.blend + dt / BLEND_IN);
+        state.blend = Math.min(MAX_BLEND, state.blend + dt / (state.interacted ? BLEND_RUSH : BLEND_IN));
         if (state.blend >= 1) state.engage = Math.min(1, state.engage + dt / ENGAGE_IN);
     } else {
         state.engage = Math.max(0, state.engage - dt / state.settle);
         if (state.engage < 0.3) state.blend = Math.max(0, state.blend - dt / BLEND_OUT);
-        if (state.blend === 0) state.dragYaw = 0;
+        if (state.blend === 0) rest(state);
     }
     setThreeD(state, state.blend > 0);
 
-    state.yaw = approach(state.yaw, state.targetYaw, dt, 0.25);
-    state.pitch = approach(state.pitch, state.targetPitch, dt, 0.25);
+    const steering = steer(state, dt);
 
-    // with no pointer to follow, sway gently to show that the photo is 3D
-    const idle = state.active && state.via !== 'mouse' && !state.dragging &&
-        performance.now() - state.lastDrag > 1500 && !reducedMotion;
-    state.swayAmp = idle ? Math.min(1, state.swayAmp + dt / 2.5) : Math.max(0, state.swayAmp - dt / 0.4);
+    // until the viewer steers, a gentle sway shows that the photo has depth
+    const idle = state.active && state.engage >= 1 && !state.interacted && !reducedMotion;
+    if (idle) state.idle += dt;
+    const sway = idle && state.idle > SWAY_DELAY;
+    if (sway && state.swayAmp === 0) state.swayPhase = 0;  // start from rest
+    state.swayAmp = sway ? Math.min(1, state.swayAmp + dt / 2.5) : Math.max(0, state.swayAmp - dt / 0.4);
     state.swayPhase = (state.swayPhase + dt / SWAY_PERIOD) % 1;
+    state.swayDue = idle && !sway;  // the delay ticks by without redrawing
 
     const engageTarget = state.active && state.blend >= 1 ? 1 : 0;
-    return state.blend !== blendTarget || state.engage !== engageTarget || state.swayAmp > 0 || state.dragging ||
-        Math.abs(state.yaw - state.targetYaw) > 1e-4 || Math.abs(state.pitch - state.targetPitch) > 1e-4;
+    return steering || state.blend !== blendTarget || state.engage !== engageTarget || state.swayAmp > 0;
 }
 
 function render(state) {
-    const { renderer, camera, target, uniforms, pivot } = engine;
+    const { renderer, camera, target, uniforms, tmp } = engine;
     const view = state.view;
-    const e = smooth(state.engage);
-    const sway = state.swayAmp * SWAY_YAW * Math.sin(2 * Math.PI * state.swayPhase);
-    engine.qYaw.setFromAxisAngle(engine.axisUp, e * (state.yaw + state.dragYaw + sway));
-    engine.qPitch.setFromAxisAngle(engine.axisSide, e * state.pitch);
-    pivot.quaternion.multiplyQuaternions(engine.qPitch, engine.qYaw);
 
-    // the input viewpoint, off-axis so that the origin lands at view.center
+    // the photo's camera, handed over to the viewer's as the transition completes
+    const pose = mixPose(tmp.pose, state.home, state.pose, smooth(state.engage));
+    const sway = swayAngle(state);
+    if (sway) pose.q.premultiply(tmp.qa.setFromAxisAngle(engine.up, sway));
+    camera.quaternion.copy(pose.q);
+    camera.position.copy(pose.o).applyQuaternion(pose.q).add(pose.c);
+    camera.updateMatrixWorld();
+
+    // the photo's intrinsics, off-axis so that the origin lands at view.center
     const w = engine.canvas.width;
     const h = engine.canvas.height;
     const [cx, cy] = view.center;
-    const f = view.focal * (1 - ZOOM_OUT * e);
+    const f = view.focal;
     const n = camera.near;
     const aspect = w / h;
     camera.projectionMatrix.makePerspective(

@@ -117,6 +117,46 @@
     cursor: grabbing;
 }
 
+/* A card in 3D takes every touch gesture: drag to orbit, pinch to zoom. */
+.gallery-card.is-active .gallery-media {
+    touch-action: none;
+}
+
+.gallery-help {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+    left: 12px;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    -webkit-transition: opacity .5s ease-in-out;
+    -moz-transition: opacity .5s ease-in-out;
+    transition: opacity .5s ease-in-out;
+}
+
+.gallery-help span {
+    display: inline-block;
+    padding: 5px 10px 4px 12px;
+    border: 1px solid rgba(255,255,255,.25);
+    font-family: Montserrat,"Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.6;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.8);
+    background-color: rgba(0,0,0,.35);
+}
+
+/* shown once the photo has turned 3D, until the viewer starts moving */
+.gallery-card.is-3d:not(.has-moved) .gallery-help {
+    opacity: 1;
+    -webkit-transition-delay: 1s;
+    -moz-transition-delay: 1s;
+    transition-delay: 1s;
+}
+
 .gallery-badge {
     position: absolute;
     top: 12px;
