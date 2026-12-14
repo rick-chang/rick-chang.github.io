@@ -1,0 +1,210 @@
+/*
+ * Gallery page (gallery.html): photos that dissolve into their 3D reconstructions.
+ * Builds on grayscale.css; js/gallery.js adds the badge, progress bar and canvas.
+ */
+
+.gallery-page .content-section {
+    padding-top: 110px;
+    padding-bottom: 90px;
+}
+
+.gallery-intro {
+    text-align: center;
+    color: #555;
+}
+
+@media(min-width:768px) {
+    .gallery-intro {
+        margin-bottom: 60px;
+    }
+}
+
+.gallery-hint-touch {
+    display: none;
+}
+
+@media(hover:none) {
+    .gallery-hint-hover {
+        display: none;
+    }
+
+    .gallery-hint-touch {
+        display: inline;
+    }
+}
+
+.gallery-no-3d .gallery-hint-hover,
+.gallery-no-3d .gallery-hint-touch {
+    display: none;
+}
+
+/*
+ * Justified rows: a card grows in proportion to its aspect ratio (--ar), so the
+ * photos in a row share one height and none of them is cropped.
+ */
+.gallery-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 56px 32px;
+}
+
+.gallery-card {
+    flex: var(--ar) 1 calc(var(--ar) * 300px);
+    min-width: 0;
+    max-width: calc(var(--ar) * 560px);
+    margin: 0;
+}
+
+@media(max-width:767px) {
+    .gallery-grid {
+        gap: 44px;
+    }
+
+    .gallery-card {
+        flex-basis: 100%;
+        max-width: 100%;
+    }
+}
+
+.gallery-media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--ar);
+    background-color: #e9e9e9;
+    outline: 0;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    touch-action: pan-y;
+}
+
+.gallery-media:focus-visible {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1c9768;
+}
+
+.gallery-media img,
+.gallery-media canvas {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.gallery-media img {
+    object-fit: cover;
+    -webkit-user-drag: none;
+}
+
+.gallery-media canvas {
+    pointer-events: none;
+}
+
+.gallery-snapshot {
+    -webkit-transition: opacity .55s ease;
+    -moz-transition: opacity .55s ease;
+    transition: opacity .55s ease;
+}
+
+.gallery-card.is-3d .gallery-media {
+    cursor: grab;
+}
+
+.gallery-card.is-dragging .gallery-media {
+    cursor: grabbing;
+}
+
+.gallery-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 4px 7px 3px 9px;
+    border: 1px solid rgba(255,255,255,.45);
+    font-family: Montserrat,"Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 2px;
+    color: #fff;
+    background-color: rgba(0,0,0,.35);
+    pointer-events: none;
+    -webkit-transition: opacity .4s ease-in-out;
+    -moz-transition: opacity .4s ease-in-out;
+    transition: opacity .4s ease-in-out;
+}
+
+.gallery-card.is-3d .gallery-badge,
+.gallery-card.no-3d .gallery-badge {
+    opacity: 0;
+}
+
+.gallery-progress {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background-color: rgba(255,255,255,.25);
+    opacity: 0;
+    pointer-events: none;
+    -webkit-transition: opacity .3s ease-in-out;
+    -moz-transition: opacity .3s ease-in-out;
+    transition: opacity .3s ease-in-out;
+}
+
+.gallery-progress span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background-color: #fff;
+    -webkit-transition: width .2s linear;
+    -moz-transition: width .2s linear;
+    transition: width .2s linear;
+}
+
+.gallery-card.is-active.is-loading .gallery-progress {
+    opacity: 1;
+}
+
+.gallery-caption {
+    overflow: hidden;
+    padding: 18px 2px 0;
+}
+
+.gallery-caption h4 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    letter-spacing: 2px;
+}
+
+/* Each item carries a leading "·"; the one that starts a line sits in the clipped margin. */
+.gallery-meta {
+    margin: 0 0 10px -1.8em;
+    font-family: Montserrat,"Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-size: 11px;
+    line-height: 1.7;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8c8c8c;
+}
+
+.gallery-meta > * {
+    display: inline-block;
+}
+
+.gallery-meta > *::before {
+    content: "\00b7";
+    display: inline-block;
+    width: 1.8em;
+    text-align: center;
+}
+
+.gallery-description {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #444;
+}
