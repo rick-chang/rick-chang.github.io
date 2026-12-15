@@ -9,13 +9,29 @@
 }
 
 .gallery-intro {
+    margin-bottom: 14px;
     text-align: center;
+    text-wrap: balance;
     color: #555;
+}
+
+/* how to use the 3D view: under the intro, in smaller and quieter type */
+.gallery-hint {
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: center;
+    text-wrap: balance;
+    color: #999;
 }
 
 @media(min-width:768px) {
     .gallery-intro {
+        margin-bottom: 16px;
+    }
+
+    .gallery-hint {
         margin-bottom: 60px;
+        font-size: 15px;
     }
 }
 
