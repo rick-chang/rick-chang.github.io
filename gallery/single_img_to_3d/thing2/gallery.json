@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "3fd65a5edee704c3390fc65faba409f097549955befd6bb473a9d10f4e575468",
+    "splat": "a_20261215_221314_1ef65b17.spz",
+    "splat_sha256": "401d400fbac2f8daecbddb124cf95eb58bb696a71cd6f75ba02b51d1cd05ea08"
+  },
+  "photo": {
+    "width": 1600,
+    "height": 1200,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-06-18T19:24:16-07:00",
+    "date": "2026-06-18",
+    "text": "June 18, 2026"
+  },
+  "place": {
+    "city": "Cupertino",
+    "country": "United States",
+    "text": "Cupertino, United States"
+  },
+  "view": {
+    "distance": 3.987,
+    "focal": 2.121,
+    "center": [
+      0.5002,
+      0.501
+    ],
+    "pivot": [
+      -0.186,
+      -0.148,
+      -0.034
+    ],
+    "up": [
+      0.75,
+      0.079,
+      0.657
+    ],
+    "ncc": 0.9131,
+    "edges": 7.55
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

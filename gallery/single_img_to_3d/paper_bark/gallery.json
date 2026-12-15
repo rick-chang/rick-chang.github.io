@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "8b434847d3dc03e1f2ae5507381daf64b07636fbd9ba12dcd1525857f0496e3e",
+    "splat": "a_20261215_212452_8ba0e628.spz",
+    "splat_sha256": "6fb9eb49be96daf685bc90e1f60d2c49b6b5b82f1b42b83d09758a6efeb418f9"
+  },
+  "photo": {
+    "width": 1200,
+    "height": 1600,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-12-05T08:29:52+11:00",
+    "date": "2026-12-05",
+    "text": "December 5, 2026"
+  },
+  "place": {
+    "city": "Woollamia",
+    "country": "Australia",
+    "text": "Woollamia, Australia"
+  },
+  "view": {
+    "distance": 3.431,
+    "focal": 1.4102,
+    "center": [
+      0.4994,
+      0.5001
+    ],
+    "pivot": [
+      -0.047,
+      -0.022,
+      -0.15
+    ],
+    "up": [
+      -0.298,
+      -0.056,
+      0.953
+    ],
+    "ncc": 0.7571,
+    "edges": 2.82
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

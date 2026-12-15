@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "a418edab89fd3eced44fbd2ad0d8da5c930e02f8b6f8ceb4021808750cf48ec2",
+    "splat": "a_20261213_051753_38e49be6.spz",
+    "splat_sha256": "abe685c825bd9a846ed134b9992d18fba96e23ed50350533a2805e7933c084a7"
+  },
+  "photo": {
+    "width": 1600,
+    "height": 1200,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-10-09T18:37:43-07:00",
+    "date": "2026-10-09",
+    "text": "October 9, 2026"
+  },
+  "place": {
+    "city": "Palo Alto",
+    "country": "United States",
+    "text": "Palo Alto, United States"
+  },
+  "view": {
+    "distance": 7.308,
+    "focal": 3.7781,
+    "center": [
+      0.5003,
+      0.4996
+    ],
+    "pivot": [
+      0.05,
+      0.003,
+      0.052
+    ],
+    "up": [
+      0.892,
+      -0.081,
+      0.444
+    ],
+    "ncc": 0.9305,
+    "edges": 2.92
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

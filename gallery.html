@@ -85,57 +85,17 @@
                     </p>
                 </div>
             </div>
-
-            <!--
-                One <figure> per photo; newest first.  tools/gallery_item.py prepares the
-                images and the splat, and prints the card with its data-view-* values.
-            -->
-            <div class="gallery-grid">
-
-                <figure class="gallery-card" style="--ar: 1.3333"
-                        data-splat="img/gallery/quesadilla/quesadilla.spz"
-                        data-view-distance="6.986"
-                        data-view-focal="3.6246"
-                        data-view-center="0.5001 0.4997"
-                        data-view-pivot="0.05 0.003 0.052"
-                        data-view-up="0.892 -0.081 0.444"
-                        data-color-space="display-p3">
-                    <div class="gallery-media">
-                        <img src="img/gallery/quesadilla/photo-1600.jpg"
-                             srcset="img/gallery/quesadilla/photo-800.jpg 800w, img/gallery/quesadilla/photo-1600.jpg 1600w"
-                             sizes="(min-width: 768px) 720px, 100vw"
-                             width="1600" height="1200" alt="Quesadilla" decoding="async">
-                    </div>
-                    <figcaption class="gallery-caption">
-                        <h4>Quesadilla</h4>
-                        <p class="gallery-meta"><time datetime="2026-10-09T18:37:43-07:00">October 9, 2026 · 6:37 PM</time><span>Palo Alto, California</span></p>
-                        <p class="gallery-description">Crisp at the edges, with two salsas on a scalloped ceramic plate.</p>
-                    </figcaption>
-                </figure>
-
-                <figure class="gallery-card" style="--ar: 0.7500"
-                        data-splat="img/gallery/kronborg-bouquet/kronborg-bouquet.spz"
-                        data-view-distance="3.452"
-                        data-view-focal="1.6735"
-                        data-view-center="0.4996 0.499"
-                        data-view-pivot="-0.005 0.056 -0.141"
-                        data-view-up="0.333 0.021 0.943"
-                        data-color-space="display-p3">
-                    <div class="gallery-media">
-                        <img src="img/gallery/kronborg-bouquet/photo-1600.jpg"
-                             srcset="img/gallery/kronborg-bouquet/photo-800.jpg 800w, img/gallery/kronborg-bouquet/photo-1600.jpg 1600w"
-                             sizes="(min-width: 768px) 405px, 100vw"
-                             width="1200" height="1600" alt="Bouquet at Kronborg" decoding="async">
-                    </div>
-                    <figcaption class="gallery-caption">
-                        <h4>Bouquet at Kronborg</h4>
-                        <p class="gallery-meta"><time datetime="2026-09-01T11:11:56+02:00">September 1, 2026 · 11:11 AM</time><span>Helsingør, Denmark</span></p>
-                        <p class="gallery-description">Irises, peonies, poppies and delphiniums in a silver urn, set against the castle's stone walls.</p>
-                    </figcaption>
-                </figure>
-
-            </div>
         </div>
+
+        <!--
+            Filled by js/gallery.js from gallery/manifest.json: in a new random order on every
+            visit, a few photos at a time as the page scrolls.  tools/gallery_build.py processes
+            the objects in gallery/single_img_to_3d/ and writes the manifest.
+        -->
+        <div class="gallery-wall" data-manifest="gallery/manifest.json"></div>
+        <noscript>
+            <p class="gallery-intro">The gallery needs JavaScript.</p>
+        </noscript>
     </section>
 
     <!-- jQuery -->

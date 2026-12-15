@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "d03a02de5994a7da9b2b62aca77d6291b6a897e5382d9132cc39f4d343cdd733",
+    "splat": "a_20261215_215642_0ab36815.spz",
+    "splat_sha256": "b0f43dcc8f4b8ccebb927a213ac433201e5c9bc826f0055733a86da0da9f8e58"
+  },
+  "photo": {
+    "width": 1200,
+    "height": 1600,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2024-04-06T20:01:03-07:00",
+    "date": "2024-04-06",
+    "text": "April 6, 2024"
+  },
+  "place": {
+    "city": "Foster City",
+    "country": "United States",
+    "text": "Foster City, United States"
+  },
+  "view": {
+    "distance": 4,
+    "focal": 1.5196,
+    "center": [
+      0.4993,
+      0.5001
+    ],
+    "pivot": [
+      -0.045,
+      -0.007,
+      -0.091
+    ],
+    "up": [
+      0.871,
+      -0.078,
+      0.485
+    ],
+    "ncc": 0.9283,
+    "edges": 3.89
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

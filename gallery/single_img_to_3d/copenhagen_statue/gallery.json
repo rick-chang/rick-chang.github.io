@@ -1,0 +1,51 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "973e71ce409491487d986f3d3e6d533162889efc2700b78bad2f396144b1eeea",
+    "splat": "a_20261215_220858_575a2666.spz",
+    "splat_sha256": "9bbfb3ef45c62c511f9dfb989d19dbffd0cc040a499f5b466764e2a6cdb8d6cd"
+  },
+  "photo": {
+    "width": 1200,
+    "height": 1600,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-09-01T09:58:42+02:00",
+    "date": "2026-09-01",
+    "text": "September 1, 2026"
+  },
+  "place": {
+    "city": "Elsinore",
+    "country": "Denmark",
+    "text": "Elsinore, Denmark"
+  },
+  "view": {
+    "distance": 3.5,
+    "focal": 1.7141,
+    "center": [
+      0.5,
+      0.5018
+    ],
+    "pivot": [
+      0.017,
+      -0.101,
+      -0.303
+    ],
+    "up": [
+      -0.184,
+      0.039,
+      0.982
+    ],
+    "ncc": 0.8469,
+    "edges": 2.5
+  },
+  "processed": "2026-12-15T22:59:39+00:00",
+  "overrides": {
+    "place": "Helsingør, Denmark"
+  }
+}

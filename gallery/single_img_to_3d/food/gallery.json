@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "93597c4f702290081c72ce8d9f443a0b6e164c24fdbe79a9573e704bde648672",
+    "splat": "a_20261215_214938_8da88731.spz",
+    "splat_sha256": "793fc8a65da28d6b534ce07840ef64668bd2951d245413654e07456628c8e19f"
+  },
+  "photo": {
+    "width": 1200,
+    "height": 1600,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-11-04T17:27:36-08:00",
+    "date": "2026-11-04",
+    "text": "November 4, 2026"
+  },
+  "place": {
+    "city": "Menlo Park",
+    "country": "United States",
+    "text": "Menlo Park, United States"
+  },
+  "view": {
+    "distance": 3.5,
+    "focal": 1.0489,
+    "center": [
+      0.5003,
+      0.501
+    ],
+    "pivot": [
+      -0.182,
+      -0.011,
+      -0.306
+    ],
+    "up": [
+      0.653,
+      -0.035,
+      0.756
+    ],
+    "ncc": 0.9689,
+    "edges": 3.11
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

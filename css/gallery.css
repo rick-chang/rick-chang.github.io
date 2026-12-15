@@ -39,31 +39,47 @@
 }
 
 /*
- * Justified rows: a card grows in proportion to its aspect ratio (--ar), so the
- * photos in a row share one height and none of them is cropped.
+ * The wall: columns of photos at their own aspect ratio (--ar), never cropped, each
+ * new card placed under the shortest column by js/gallery.js.  The middle column
+ * starts a little lower, so that the wall does not read as a grid.
  */
-.gallery-grid {
+.gallery-wall {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 56px 32px;
+    align-items: flex-start;
+    gap: 28px;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+.gallery-column {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.gallery-column:nth-child(2) {
+    padding-top: 72px;
+}
+
+.gallery-column:nth-child(3) {
+    padding-top: 28px;
 }
 
 .gallery-card {
-    flex: var(--ar) 1 calc(var(--ar) * 300px);
-    min-width: 0;
-    max-width: calc(var(--ar) * 560px);
-    margin: 0;
+    margin: 0 0 44px;
+}
+
+.gallery-sentinel {
+    height: 1px;
 }
 
 @media(max-width:767px) {
-    .gallery-grid {
-        gap: 44px;
+    .gallery-wall {
+        padding: 0 15px;
     }
 
     .gallery-card {
-        flex-basis: 100%;
-        max-width: 100%;
+        margin-bottom: 36px;
     }
 }
 
@@ -77,7 +93,7 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
-    touch-action: pan-y;
+    touch-action: manipulation;
 }
 
 .gallery-media:focus-visible {
@@ -97,6 +113,15 @@
 .gallery-media img {
     object-fit: cover;
     -webkit-user-drag: none;
+    opacity: 0;
+    -webkit-transition: opacity .6s ease;
+    -moz-transition: opacity .6s ease;
+    transition: opacity .6s ease;
+}
+
+/* photos fade in as they arrive, over the grey placeholder */
+.gallery-card.is-shown .gallery-media img {
+    opacity: 1;
 }
 
 .gallery-media canvas {
@@ -209,20 +234,15 @@
     opacity: 1;
 }
 
+/* the date and place the photo was taken */
 .gallery-caption {
     overflow: hidden;
-    padding: 18px 2px 0;
-}
-
-.gallery-caption h4 {
-    margin: 0 0 8px;
-    font-size: 15px;
-    letter-spacing: 2px;
+    padding: 12px 2px 0;
 }
 
 /* Each item carries a leading "·"; the one that starts a line sits in the clipped margin. */
 .gallery-meta {
-    margin: 0 0 10px -1.8em;
+    margin: 0 0 0 -1.8em;
     font-family: Montserrat,"Helvetica Neue",Helvetica,Arial,sans-serif;
     font-size: 11px;
     line-height: 1.7;
@@ -240,11 +260,4 @@
     display: inline-block;
     width: 1.8em;
     text-align: center;
-}
-
-.gallery-description {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.6;
-    color: #444;
 }

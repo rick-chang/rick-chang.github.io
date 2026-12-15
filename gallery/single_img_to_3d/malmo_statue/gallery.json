@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "8e51e48602365a2f00b1ae2a67fbeaeb2a55395f5eb1447e7a8b53fbc7516193",
+    "splat": "a_20261215_220304_1c0a1ca0.spz",
+    "splat_sha256": "6c127cbf94657edae63bf16b5842a92a27df58fa12c157ed168bf891a77d2398"
+  },
+  "photo": {
+    "width": 1200,
+    "height": 1600,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-09-07T16:16:06+02:00",
+    "date": "2026-09-07",
+    "text": "September 7, 2026"
+  },
+  "place": {
+    "city": "Malmö",
+    "country": "Sweden",
+    "text": "Malmö, Sweden"
+  },
+  "view": {
+    "distance": 4,
+    "focal": 1.4514,
+    "center": [
+      0.5014,
+      0.4988
+    ],
+    "pivot": [
+      0.349,
+      -0.053,
+      -0.198
+    ],
+    "up": [
+      0.136,
+      0.037,
+      0.99
+    ],
+    "ncc": 0.7775,
+    "edges": 2.74
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

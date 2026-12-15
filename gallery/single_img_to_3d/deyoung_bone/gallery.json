@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "d2af7c75fa1f4d2d20bd7cccf9e83a061e3271f45dec4d78d91bf084a20869fb",
+    "splat": "a_20261215_221158_36584d01.spz",
+    "splat_sha256": "985c353422b66bf452c428ace37b7636563971b361bbc64461ed543f1fc4ad67"
+  },
+  "photo": {
+    "width": 1200,
+    "height": 1600,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2025-11-28T11:12:25+08:00",
+    "date": "2025-11-28",
+    "text": "November 28, 2025"
+  },
+  "place": {
+    "city": "Alishan",
+    "country": "Taiwan",
+    "text": "Alishan, Taiwan"
+  },
+  "view": {
+    "distance": 3.693,
+    "focal": 1.0351,
+    "center": [
+      0.5,
+      0.5004
+    ],
+    "pivot": [
+      -0.096,
+      -0.103,
+      0.03
+    ],
+    "up": [
+      0.365,
+      -0.038,
+      0.93
+    ],
+    "ncc": 0.8139,
+    "edges": 4.38
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

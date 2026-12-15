@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "24cf6e750faa8408a891e758e8c47327aee9b752b80f87134818b4bd2acf892c",
+    "splat": "a_20261215_220411_d083c999.spz",
+    "splat_sha256": "444ff5476264d92cde6a19907d0505acfc723dc1b3497e5a87e4aa7b1a09b5ef"
+  },
+  "photo": {
+    "width": 1600,
+    "height": 1200,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-09-02T15:53:41+02:00",
+    "date": "2026-09-02",
+    "text": "September 2, 2026"
+  },
+  "place": {
+    "city": "Copenhagen",
+    "country": "Denmark",
+    "text": "Copenhagen, Denmark"
+  },
+  "view": {
+    "distance": 3.5,
+    "focal": 1.6722,
+    "center": [
+      0.5002,
+      0.5004
+    ],
+    "pivot": [
+      -0.057,
+      0.057,
+      -0.066
+    ],
+    "up": [
+      0.622,
+      -0.014,
+      0.783
+    ],
+    "ncc": 0.7491,
+    "edges": 2.63
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

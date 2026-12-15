@@ -1,15 +1,18 @@
 /*!
  * Gallery: photos that dissolve into their 3D Gaussian splat reconstructions.
  *
- * Every .gallery-card[data-splat] pairs a photo with the splat reconstructed from
- * it.  The splat is in the reconstruction's camera frame: the input view looks
- * from the +x axis at the origin, +z up and +y right.  The data-view-* values
- * (fitted by tools/gallery_item.py) give an off-axis pinhole camera whose first
- * frame lands on the photo, so the transition only has to swap pixels: the
- * surroundings fade to black and the object crossfades from photo to splat.
- * After that the camera is the viewer's: drag to orbit (right- or Shift-drag to
- * pan), scroll or pinch to move closer, W A S D Q E to fly, the arrows to orbit,
- * R or a double-click to return to the photo's viewpoint.
+ * The wall of cards comes from the manifest named by .gallery-wall[data-manifest]
+ * (written by tools/gallery_build.py): shuffled on every visit, packed into
+ * columns by aspect ratio, and added a few at a time as the page scrolls.
+ *
+ * Every card pairs a photo with the splat reconstructed from it.  The splat is in
+ * the reconstruction's camera frame: the input view looks from the +x axis at the
+ * origin, +z up and +y right.  The card's data-view-* values give an off-axis
+ * pinhole camera whose first frame lands on the photo, so the transition only has
+ * to swap pixels: the surroundings fade to black and the object crossfades from
+ * photo to splat.  After that the camera is the viewer's: drag to orbit (right- or
+ * Shift-drag to pan), scroll or pinch to move closer, W A S D Q E to fly, the
+ * arrows to orbit, R or a double-click to return to the photo's viewpoint.
  *
  * One WebGL renderer (three.js + Spark, https://sparkjs.dev) is shared by all
  * cards and moves into whichever card is being looked at.
@@ -35,6 +38,11 @@ const SWAY_YAW = rad(14);     // idle sway that hints at the depth, until the vi
 const SWAY_PERIOD = 7;        // s
 const SWAY_DELAY = 1.5;       // s
 const MAX_CACHED = window.matchMedia('(hover: none)').matches ? 2 : 3;  // reconstructions kept in memory
+const BATCH = 9;              // cards added to the wall at a time
+const AHEAD = 1200;           // px below the viewport at which the next cards are added
+const COLUMN_MIN = 300;       // px, the narrowest column of the wall
+// the photo's width on screen, for picking a file from srcset (see .gallery-wall in gallery.css)
+const PHOTO_SIZES = '(min-width: 1004px) 420px, (min-width: 676px) 48vw, 100vw';
 
 // Keys move the camera in its own frame (x right, y up, z back), as in Spark's FpsMovement.
 const MOVE_KEYS = {
@@ -97,11 +105,10 @@ const canHover = window.matchMedia('(hover: hover)').matches;
 const ALIGN_CHECK = new URLSearchParams(window.location.search).has('align');
 const MAX_BLEND = ALIGN_CHECK ? 0.675 : 1;
 
-const states = 'WebGL2RenderingContext' in window
-    ? Array.from(document.querySelectorAll('.gallery-card[data-splat]'), setupCard)
-    : [];
-if (!states.length) document.documentElement.classList.add('gallery-no-3d');
-const byMedia = new Map(states.map((s) => [s.media, s]));
+const has3D = 'WebGL2RenderingContext' in window;
+if (!has3D) document.documentElement.classList.add('gallery-no-3d');
+const states = [];            // the interactive cards, as they are added to the wall
+const byMedia = new Map();
 const cache = [];             // cards holding a loaded splat, most recently used last
 const held = new Set();       // movement keys held down
 let fastKeys = false;         // Shift
@@ -170,8 +177,8 @@ function setupCard(card) {
     media.tabIndex = 0;
     media.setAttribute('role', 'button');
     media.setAttribute('aria-pressed', 'false');
-    const title = card.querySelector('h4');
-    media.setAttribute('aria-label', 'Show ' + (title ? title.textContent.trim() : 'this photo') + ' in 3D');
+    const place = card.dataset.place;
+    media.setAttribute('aria-label', 'Show ' + (place ? 'the photo from ' + place : 'this photo') + ' in 3D');
 
     const state = {
         card, media, badge, bar,
@@ -382,7 +389,6 @@ const visibility = 'IntersectionObserver' in window && new IntersectionObserver(
         if (s && s.active && s.via !== 'mouse' && entry.intersectionRatio < 0.2) deactivate(s);
     }
 }, { threshold: [0, 0.2] });
-if (visibility) states.forEach((s) => visibility.observe(s.media));
 
 // The viewer has taken over: stop the idle sway where it is and hide the hint.
 function interact(state) {
@@ -979,10 +985,201 @@ function render(state) {
 }
 
 // Fetch the libraries once the page has settled, so the first hover is quick.
-if (states.length) {
+function warmSoon() {
     const warm = () => loadLibs().catch(() => {});
-    window.addEventListener('load', () => {
+    const idle = () => {
         if ('requestIdleCallback' in window) window.requestIdleCallback(warm, { timeout: 3000 });
         else setTimeout(warm, 1500);
-    }, { once: true });
+    };
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
 }
+
+/* ------------------------------------------------------------------ wall */
+
+const wall = document.querySelector('.gallery-wall[data-manifest]');
+const shown = [];             // cards on the wall, in the order they were drawn
+let pending = [];             // manifest items not on the wall yet
+let columns = [];
+let sentinel = null;
+let moreObserver = null;
+
+async function loadWall() {
+    let items;
+    try {
+        const res = await fetch(wall.dataset.manifest, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+        items = (await res.json()).items;
+        if (!Array.isArray(items)) throw new Error('no items');
+    } catch (err) {
+        console.warn('[gallery] could not load ' + wall.dataset.manifest, err);
+        wallMessage('The gallery could not be loaded.');
+        return;
+    }
+    if (!items.length) {
+        wallMessage('No photos yet.');
+        return;
+    }
+    pending = shuffle(items.slice());
+    layoutWall();
+    if ('ResizeObserver' in window) new ResizeObserver(layoutWall).observe(wall);
+    else window.addEventListener('resize', layoutWall);
+    sentinel = document.createElement('div');
+    sentinel.className = 'gallery-sentinel';
+    wall.after(sentinel);
+    if ('IntersectionObserver' in window) {
+        moreObserver = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting)) addCards();
+        }, { rootMargin: '0px 0px ' + AHEAD + 'px 0px' });
+        moreObserver.observe(sentinel);
+    }
+    addCards();
+}
+
+function wallMessage(text) {
+    const p = document.createElement('p');
+    p.className = 'gallery-intro';
+    p.textContent = text;
+    wall.replaceChildren(p);
+}
+
+// Fisher-Yates: a new order on every visit.
+function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+// Add the next few cards, and keep going while the bottom of the wall is still near the viewport.
+function addCards() {
+    if (!pending.length) return;
+    for (const item of pending.splice(0, BATCH)) {
+        let card;
+        try {
+            card = createCard(item);
+        } catch (err) {
+            console.warn('[gallery] skipping a malformed item', item, err);
+            continue;
+        }
+        shown.push(card);
+        placeCard(card);
+        if (has3D) addInteractive(card);
+    }
+    if (!pending.length) {
+        if (moreObserver) moreObserver.disconnect();
+        sentinel.remove();
+        return;
+    }
+    if (!moreObserver) {
+        addCards();
+        return;
+    }
+    requestAnimationFrame(() => {
+        if (sentinel.getBoundingClientRect().top < window.innerHeight + AHEAD) addCards();
+    });
+}
+
+function createCard(item) {
+    const dir = item.dir || '';
+    const { width, height } = item.photo;
+    const v = item.view;
+    const card = document.createElement('figure');
+    card.className = 'gallery-card';
+    card.style.setProperty('--ar', (width / height).toFixed(4));
+    Object.assign(card.dataset, {
+        splat: dir + item.splat,
+        viewDistance: v.distance,
+        viewFocal: v.focal,
+        viewCenter: v.center.join(' '),
+        viewPivot: v.pivot.join(' '),
+        viewUp: v.up.join(' '),
+        colorSpace: item.colorSpace || 'srgb',
+        place: item.place || '',
+    });
+
+    const media = document.createElement('div');
+    media.className = 'gallery-media';
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.width = width;
+    img.height = height;
+    img.alt = ['Photo', item.place && 'from ' + item.place, item.dateText && 'on ' + item.dateText]
+        .filter(Boolean).join(' ');
+    img.sizes = PHOTO_SIZES;
+    img.srcset = dir + item.photo.small + ' 800w, ' + dir + item.photo.src + ' 1600w';
+    img.src = dir + item.photo.src;
+    const reveal = () => card.classList.add('is-shown');
+    if (img.complete && img.naturalWidth) reveal();
+    else {
+        img.addEventListener('load', reveal, { once: true });
+        img.addEventListener('error', reveal, { once: true });
+    }
+    media.appendChild(img);
+
+    const caption = document.createElement('figcaption');
+    caption.className = 'gallery-caption';
+    const meta = document.createElement('p');
+    meta.className = 'gallery-meta';
+    if (item.dateText) {
+        const time = document.createElement('time');
+        if (item.date) time.dateTime = item.date;
+        time.textContent = item.dateText;
+        meta.appendChild(time);
+    }
+    if (item.place) {
+        const place = document.createElement('span');
+        place.textContent = item.place;
+        meta.appendChild(place);
+    }
+    caption.appendChild(meta);
+    card.append(media, caption);
+    return card;
+}
+
+function addInteractive(card) {
+    const state = setupCard(card);
+    states.push(state);
+    byMedia.set(state.media, state);
+    if (visibility) visibility.observe(state.media);
+    if (states.length === 1) warmSoon();
+}
+
+// Columns as wide as fit, at least COLUMN_MIN each, up to three.
+function columnCount() {
+    const cs = getComputedStyle(wall);
+    const width = wall.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const gap = parseFloat(cs.columnGap) || 0;
+    return clamp(Math.floor((width + gap) / (COLUMN_MIN + gap)), 1, 3);
+}
+
+// Rebuild the columns when their number changes, keeping the cards in their order.
+function layoutWall() {
+    const n = columnCount();
+    if (n === columns.length) return;
+    columns = Array.from({ length: n }, () => {
+        const column = document.createElement('div');
+        column.className = 'gallery-column';
+        return column;
+    });
+    wall.replaceChildren(...columns);
+    for (const card of shown) placeCard(card);
+}
+
+// Masonry: each card goes to the bottom of the shortest column.
+function placeCard(card) {
+    let best = columns[0];
+    let bestHeight = Infinity;
+    for (const column of columns) {
+        const h = column.offsetHeight;
+        if (h < bestHeight - 1) {
+            best = column;
+            bestHeight = h;
+        }
+    }
+    best.appendChild(card);
+}
+
+if (wall) loadWall();

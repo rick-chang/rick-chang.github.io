@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "b7b80604ae92ef0ae81e45652227a84037e74270590d8b8f480617a64a6430d3",
+    "splat": "a_20261215_212142_20bbe1db.spz",
+    "splat_sha256": "14c1cd14cd1baa2f84440b8d6435bcb839c9fc77ccb8b8adb887f06274eac03d"
+  },
+  "photo": {
+    "width": 1600,
+    "height": 1200,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-11-30T18:12:46+11:00",
+    "date": "2026-11-30",
+    "text": "November 30, 2026"
+  },
+  "place": {
+    "city": "Sydney",
+    "country": "Australia",
+    "text": "Sydney, Australia"
+  },
+  "view": {
+    "distance": 3.631,
+    "focal": 2.2902,
+    "center": [
+      0.4997,
+      0.501
+    ],
+    "pivot": [
+      0.009,
+      -0.002,
+      -0.075
+    ],
+    "up": [
+      0.815,
+      0.086,
+      0.573
+    ],
+    "ncc": 0.9075,
+    "edges": 2.53
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

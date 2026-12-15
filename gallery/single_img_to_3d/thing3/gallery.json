@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "536abcc5c321d55238deec84ef61371bb506424a3a3e513d9c8b4dd3b9e080e1",
+    "splat": "a_20261215_221428_a005a3cc.spz",
+    "splat_sha256": "90a1c17d76e8ae5e533c65a260588eab81ab23e75333be83e15e91cc2ba95d20"
+  },
+  "photo": {
+    "width": 1200,
+    "height": 1600,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-06-06T20:54:42-06:00",
+    "date": "2026-06-06",
+    "text": "June 6, 2026"
+  },
+  "place": {
+    "city": "Denver",
+    "country": "United States",
+    "text": "Denver, United States"
+  },
+  "view": {
+    "distance": 4,
+    "focal": 1.0495,
+    "center": [
+      0.4987,
+      0.501
+    ],
+    "pivot": [
+      -0.257,
+      -0.088,
+      -0.252
+    ],
+    "up": [
+      0.8,
+      -0.0,
+      0.6
+    ],
+    "ncc": 0.7375,
+    "edges": 2.44
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

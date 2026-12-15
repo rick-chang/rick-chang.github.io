@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "8426bb66d4d98090110fdc1f5e0d82c73f921fcc11e9b54edab3abe368cec245",
+    "splat": "a_20261215_215759_ccd0fcc0.spz",
+    "splat_sha256": "473a3cc8728776000bf39246ec74601e7d5a673a9185b4eee88278a35bf02cb4"
+  },
+  "photo": {
+    "width": 1200,
+    "height": 1600,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2023-12-07T19:24:25-08:00",
+    "date": "2023-12-07",
+    "text": "December 7, 2023"
+  },
+  "place": {
+    "city": "Santa Clara",
+    "country": "United States",
+    "text": "Santa Clara, United States"
+  },
+  "view": {
+    "distance": 3.097,
+    "focal": 1.6362,
+    "center": [
+      0.499,
+      0.4996
+    ],
+    "pivot": [
+      -0.05,
+      -0.147,
+      0.168
+    ],
+    "up": [
+      0.961,
+      -0.039,
+      0.273
+    ],
+    "ncc": 0.8412,
+    "edges": 5.16
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

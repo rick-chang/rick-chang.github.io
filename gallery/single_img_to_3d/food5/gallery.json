@@ -1,0 +1,48 @@
+{
+  "source": {
+    "photo": "input.jpeg",
+    "photo_sha256": "4b4161515f1fb271d16d995ff58b146105a8f4a63bcd9a0bbcbfdace670c4363",
+    "splat": "a_20261215_215512_9b8abe4a.spz",
+    "splat_sha256": "7f00bcb8944e42069e7b17f4c12b49aff23cd7c99e503e564b8e564cfc5752d1"
+  },
+  "photo": {
+    "width": 1200,
+    "height": 1600,
+    "files": {
+      "1600": "photo-1600.jpg",
+      "800": "photo-800.jpg"
+    },
+    "color_space": "display-p3"
+  },
+  "captured": {
+    "datetime": "2026-10-18T18:09:34-07:00",
+    "date": "2026-10-18",
+    "text": "October 18, 2026"
+  },
+  "place": {
+    "city": "San Francisco",
+    "country": "United States",
+    "text": "San Francisco, United States"
+  },
+  "view": {
+    "distance": 3.5,
+    "focal": 1.2013,
+    "center": [
+      0.4993,
+      0.5002
+    ],
+    "pivot": [
+      -0.02,
+      -0.108,
+      -0.078
+    ],
+    "up": [
+      0.785,
+      -0.014,
+      0.619
+    ],
+    "ncc": 0.9742,
+    "edges": 3.94
+  },
+  "processed": "2026-12-15T22:59:39+00:00"
+}

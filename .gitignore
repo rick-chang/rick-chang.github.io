@@ -1,0 +1,12 @@
+# local files: the gallery's original photos carry GPS, so they must never be published
+.claude/
+
+# gallery objects: publish only what tools/gallery_build.py makes for the web.  The original
+# photos (input.jpeg) carry GPS, and fit-check.jpg is a local aid.
+gallery/single_img_to_3d/*/*
+!gallery/single_img_to_3d/*/*.spz
+!gallery/single_img_to_3d/*/gallery.json
+!gallery/single_img_to_3d/*/photo-800.jpg
+!gallery/single_img_to_3d/*/photo-1600.jpg
+
+__pycache__/
