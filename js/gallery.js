@@ -19,6 +19,7 @@
  */
 
 const MAX_DPR = 2;
+const BLEED = 2;              // px the 3D canvas reaches past the photo on each side (gallery.css)
 const BLEND_IN = 1.4;         // s, photo -> 3D
 const BLEND_RUSH = 0.4;       // s, the same once the viewer starts steering
 const BLEND_OUT = 0.9;        // s, 3D -> photo
@@ -755,6 +756,7 @@ function createEngine(THREE, SPARK) {
         THREE, SPARK, renderer, canvas, canvasSpace, spark, scene, stage, camera, target, uniforms,
         overlay, overlayCamera: new THREE.Camera(), resizer,
         up: new THREE.Vector3(0, 0, 1),  // the live card's vertical, in splat coordinates
+        photo: new THREE.Vector2(1, 1),  // the live card's photo, in CSS px
         tmp: {
             pose: { c: new THREE.Vector3(), q: new THREE.Quaternion(), o: new THREE.Vector3() },
             qa: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3(),
@@ -868,20 +870,28 @@ function retire(state) {
 function fitCanvas(state) {
     const r = state.media.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-    const w = Math.max(2, Math.round(r.width * dpr));
-    const h = Math.max(2, Math.round(r.height * dpr));
+    // the canvas reaches BLEED px past the photo on every side (see .gallery-media canvas)
+    const cw = r.width + 2 * BLEED;
+    const ch = r.height + 2 * BLEED;
+    const w = Math.max(2, Math.round(cw * dpr));
+    const h = Math.max(2, Math.round(ch * dpr));
     if (engine.canvas.width !== w || engine.canvas.height !== h) {
         engine.renderer.setSize(w, h, false);
         engine.target.setSize(w, h);
         state.redraw = true;
     }
+    engine.photo.set(Math.max(1, r.width), Math.max(1, r.height));
+    // the object's centre in canvas uv (y up), and its distance to the farthest corner
     const [cx, cy] = state.view.center;
+    const u0 = (BLEED + cx * r.width) / cw;
+    const v0 = 1 - (BLEED + cy * r.height) / ch;
+    const a = cw / ch;
     const u = engine.uniforms;
-    u.uCenter.value.set(cx, 1 - cy);
-    u.uAspect.value.set(w / h, 1);
+    u.uCenter.value.set(u0, v0);
+    u.uAspect.value.set(a, 1);
     u.uRadius.value = Math.max(
-        Math.hypot(cx * w / h, cy), Math.hypot((1 - cx) * w / h, cy),
-        Math.hypot(cx * w / h, 1 - cy), Math.hypot((1 - cx) * w / h, 1 - cy));
+        Math.hypot(u0 * a, v0), Math.hypot((1 - u0) * a, v0),
+        Math.hypot(u0 * a, 1 - v0), Math.hypot((1 - u0) * a, 1 - v0));
 }
 
 // Spark sorts in the background and keeps showing the previous splats until it is
@@ -972,15 +982,15 @@ function render(state) {
     camera.position.copy(pose.o).applyQuaternion(pose.q).add(pose.c);
     camera.updateMatrixWorld();
 
-    // the photo's intrinsics, off-axis so that the origin lands at view.center
-    const w = engine.canvas.width;
-    const h = engine.canvas.height;
+    // the photo's intrinsics, off-axis so that the origin lands at view.center; the frustum
+    // reaches BLEED px further on each side, as the canvas does past the photo
     const [cx, cy] = view.center;
-    const f = view.focal;
     const n = camera.near;
-    const aspect = w / h;
+    const { x: W, y: H } = engine.photo;
+    const k = n / (view.focal * H);
     camera.projectionMatrix.makePerspective(
-        -n * cx * aspect / f, n * (1 - cx) * aspect / f, n * cy / f, -n * (1 - cy) / f, n, camera.far);
+        -k * (cx * W + BLEED), k * ((1 - cx) * W + BLEED),
+        k * (cy * H + BLEED), -k * ((1 - cy) * H + BLEED), n, camera.far);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
     renderer.setRenderTarget(target);

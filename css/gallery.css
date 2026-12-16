@@ -101,7 +101,6 @@
 
 .gallery-media {
     position: relative;
-    overflow: hidden;
     aspect-ratio: var(--ar);
     background-color: var(--placeholder);
     outline: 0;
@@ -116,14 +115,28 @@
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--link);
 }
 
-.gallery-media img,
-.gallery-media canvas {
+.gallery-media img {
     display: block;
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
+}
+
+/*
+ * The 3D view reaches 2px past the photo on every side (BLEED in js/gallery.js, which
+ * widens the camera's view to match), so the photo's edges sit under its opaque inside.
+ * Otherwise, where a card's edge falls between device pixels, browsers (Safari most
+ * visibly) blend both edges into those pixels, and a bright photo edge shows as a line.
+ */
+.gallery-media canvas {
+    display: block;
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
 }
 
 .gallery-media img {
