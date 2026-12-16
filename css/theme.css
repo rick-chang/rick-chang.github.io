@@ -2,10 +2,10 @@
  * Light and dark mode.
  *
  * The colours that depend on the mode are tokens here, used by grayscale.css and
- * gallery.css.  Dark mode follows the system setting (prefers-color-scheme) unless
- * the nav bar toggle (js/theme.js) picks one with <html data-theme="light|dark">.
- * Declaring color-scheme also tells Safari's Adaptive Dark Mode that the site has a
- * dark mode of its own, so it shows these colours rather than converting the page.
+ * gallery.css.  Pages follow the system setting (prefers-color-scheme); a page can pin
+ * dark with <html data-theme="dark">, as gallery.html does.  Declaring color-scheme
+ * also tells Safari's Adaptive Dark Mode that the site has a dark mode of its own, so
+ * it shows these colours rather than converting the page.
  */
 
 :root {
@@ -28,10 +28,10 @@
 
 /*
  * Dark: black, like the gallery's 3D view, so that a photo's surroundings fade into
- * the page.  The same values twice: for the system setting and for the toggle.
+ * the page.  The same values twice: for the system setting and for a pinned page.
  */
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
+    :root {
         --bg: #000;
         --text: #e6e6e6;
         --text-soft: #b0b0b0;
@@ -65,64 +65,4 @@
     --figure-pad: 10px;
     --figure-radius: 6px;
     --selection: rgba(66, 220, 163, .3);
-}
-
-:root[data-theme="light"] {
-    color-scheme: light;
-}
-
-/* The toggle, last in the nav bar: an icon on wide screens, icon and label in the phone menu. */
-.navbar-custom .theme-toggle {
-    display: block;
-    width: 100%;
-    padding: 10px 15px;
-    border: 0;
-    font: inherit;
-    line-height: 20px;
-    letter-spacing: inherit;
-    text-align: left;
-    text-transform: uppercase;
-    color: #fff;
-    background: transparent;
-    -webkit-transition: color .3s ease-in-out;
-    -moz-transition: color .3s ease-in-out;
-    transition: color .3s ease-in-out;
-}
-
-.navbar-custom .theme-toggle:hover {
-    color: rgba(255,255,255,.8);
-}
-
-.navbar-custom .theme-toggle:focus {
-    outline: 0;
-}
-
-.navbar-custom .theme-toggle:focus-visible {
-    outline: 1px solid rgba(255,255,255,.6);
-    outline-offset: -6px;
-}
-
-.theme-toggle .fa {
-    width: 1.2em;
-    text-align: center;
-}
-
-.theme-toggle-label {
-    margin-left: 8px;
-}
-
-@media(min-width:768px) {
-    .navbar-custom .theme-toggle {
-        width: auto;
-        padding: 15px;
-    }
-
-    .theme-toggle-label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        white-space: nowrap;
-    }
 }
