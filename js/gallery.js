@@ -19,7 +19,7 @@
  */
 
 const MAX_DPR = 2;
-const BLEED = 2;              // px the 3D canvas reaches past the photo on each side (gallery.css)
+const BLEED = 1;              // px the 3D canvas reaches past the photo on each side (gallery.css)
 const BLEND_IN = 1.4;         // s, photo -> 3D
 const BLEND_RUSH = 0.4;       // s, the same once the viewer starts steering
 const BLEND_OUT = 0.9;        // s, 3D -> photo
