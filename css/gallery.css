@@ -150,8 +150,15 @@
     transition: opacity .55s ease;
 }
 
+/* Black behind the 3D view, like its surround, and no photo while the view covers it (see
+   setCovered in js/gallery.js): otherwise a bright photo edge could show as a thin line. */
 .gallery-card.is-3d .gallery-media {
     cursor: grab;
+    background-color: #000;
+}
+
+.gallery-card.is-covered .gallery-media img {
+    visibility: hidden;
 }
 
 .gallery-card.is-dragging .gallery-media {

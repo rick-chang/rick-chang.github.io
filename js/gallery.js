@@ -185,7 +185,7 @@ function setupCard(card) {
         view: readView(card),
         mesh: null, loading: null, failed: false,
         active: false, via: null,           // 'mouse' | 'touch' | 'keyboard'
-        ready: false, threeD: false, wasMoving: false, redraw: false,
+        ready: false, threeD: false, covered: false, wasMoving: false, redraw: false,
         blend: 0, engage: 0, settle: ENGAGE_OUT,
         home: null, pose: null,             // the photo's camera and the viewer's, see homePose()
         pending: { yaw: 0, pitch: 0, panX: 0, panY: 0, zoom: 0 },  // eased pointer input; zoom is a log factor
@@ -466,6 +466,15 @@ function setThreeD(state, on) {
     state.threeD = on;
     state.card.classList.toggle('is-3d', on);
     if (engine && live === state) engine.canvas.style.visibility = on ? 'visible' : 'hidden';
+}
+
+// While the 3D view is opaque, hide the photo under it: where a card's edge falls between
+// device pixels, the browser blends both edges into those pixels, and a bright photo showed
+// through as a thin light line around the black view.
+function setCovered(state, on) {
+    if (state.covered === on) return;
+    state.covered = on;
+    state.card.classList.toggle('is-covered', on);
 }
 
 /* ------------------------------------------------------------------ camera */
@@ -852,6 +861,7 @@ function retire(state) {
     state.engage = 0;
     state.ready = false;
     rest(state);
+    setCovered(state, false);  // the photo shows again under the fading snapshot
     setThreeD(state, false);
 }
 
@@ -933,6 +943,7 @@ function step(state, dt) {
         if (state.blend === 0) rest(state);
     }
     setThreeD(state, state.blend > 0);
+    setCovered(state, state.active && state.blend >= 1);
 
     const steering = steer(state, dt);
 
